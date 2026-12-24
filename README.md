@@ -1,53 +1,105 @@
 # ECS-project
 
-# AWS ECS Fargate Flask Deployment
+# AWS ECS Fargate Flask DevOps Project
 
-A DevOps project demonstrating how to containerise a Python Flask application using Docker and deploy it to AWS ECS Fargate using Terraform.
+A hands-on DevOps project demonstrating how to containerise, deploy and continuously deliver a Python Flask application to AWS ECS Fargate using Docker, Terraform and GitHub Actions.
+
+The project includes modular Terraform infrastructure, an encrypted S3 remote state backend, automated application tests and a CI/CD pipeline using GitHub Actions with AWS OIDC authentication.
 
 ## Live Application
 
-**Application URL:** http://ecs-project-alb-232725460.eu-west-2.elb.amazonaws.com
+**Application URL:**
+http://ecs-project-alb-232725460.eu-west-2.elb.amazonaws.com
 
-**Health endpoint:** [/health](http://ecs-project-alb-232725460.eu-west-2.elb.amazonaws.com/health)
+**Health endpoint:**
+http://ecs-project-alb-232725460.eu-west-2.elb.amazonaws.com/health
 
 ## Architecture
 
+### Application Infrastructure
+
 ```text
-                 Internet
-                    |
-                    v
-          Application Load Balancer
-                    |
-                    v
-             Target Group
-                    |
-                    v
-             ECS Fargate
-                    |
-                    v
-             Flask Container
-                    |
-                    v
-              Docker Image
-                    |
-                    v
-              Amazon ECR
+                       Internet
+                          |
+                          v
+              Application Load Balancer
+                          |
+                          v
+                    Target Group
+                          |
+                          v
+                    ECS Fargate
+                          |
+                          v
+                    Flask App
+                          |
+                          v
+                     Docker
+                          |
+                          v
+                     Amazon ECR
 ```
 
-Infrastructure is provisioned and managed using Terraform.
+### CI/CD Pipeline
+
+```text
+                  GitHub Repository
+                          |
+                          v
+                    GitHub Actions
+                          |
+                          v
+                 Install Dependencies
+                          |
+                          v
+                  Run Pytest Tests
+                          |
+                          v
+                  AWS OIDC Authentication
+                          |
+                          v
+                  Build Docker Image
+                          |
+                          v
+                   Push Image to ECR
+                          |
+                          v
+               Register ECS Task Definition
+                          |
+                          v
+                  Update ECS Service
+                          |
+                          v
+                   ECS Fargate
+```
+
+GitHub Actions automatically runs the pipeline when changes are pushed to the `main` branch.
+
+AWS authentication uses OpenID Connect (OIDC), avoiding long-lived AWS access keys in GitHub.
 
 ## Technologies Used
 
-- AWS ECS Fargate
-- AWS ECR
-- AWS Application Load Balancer
-- AWS VPC and public subnets
+### AWS
+- Amazon ECS Fargate
+- Amazon ECR
+- Application Load Balancer
+- Amazon VPC
+- Public subnets and Internet Gateway
 - AWS IAM
 - AWS CloudWatch
-- Docker
-- Python and Flask
+- Amazon S3
+
+### DevOps and Development
 - Terraform
+- Docker
+- Python
+- Flask
+- Gunicorn
+- Pytest
 - Git and GitHub
+- GitHub Actions
+- AWS CLI
+- OpenID Connect (OIDC)
 
 ## Project Structure
 
@@ -57,7 +109,10 @@ ECS-project/
 ├── app/
 │   ├── app.py
 │   ├── Dockerfile
-│   └── requirements.txt
+│   ├── requirements.txt
+│   ├── requirements-dev.txt
+│   └── tests/
+│       └── test_app.py
 │
 ├── infra/
 │   └── terraform/
@@ -65,11 +120,17 @@ ECS-project/
 │       ├── variables.tf
 │       ├── outputs.tf
 │       ├── provider.tf
+│       ├── .terraform.lock.hcl
 │       └── modules/
 │           ├── vpc/
 │           ├── ecr/
 │           ├── ecs/
-│           └── alb/
+│           ├── alb/
+│           └── github-oidc/
+│
+├── .github/
+│   └── workflows/
+│       └── deploy.yml
 │
 ├── .gitignore
 └── README.md
@@ -77,12 +138,14 @@ ECS-project/
 
 ## Application Endpoints
 
+The Flask application exposes two endpoints.
+
 | Endpoint | Description |
 |---|---|
 | `/` | Returns a welcome message |
 | `/health` | Returns application health status |
 
-Example homepage response:
+Homepage response:
 
 ```json
 {
@@ -90,7 +153,7 @@ Example homepage response:
 }
 ```
 
-Example health response:
+Health response:
 
 ```json
 {
@@ -98,84 +161,104 @@ Example health response:
 }
 ```
 
-## Deployment Process
+## Infrastructure Provisioning with Terraform
 
-### 1. Build the Docker image
+Terraform provisions and manages the AWS infrastructure using reusable modules.
 
-```bash
-docker build --platform linux/amd64 -t ecs-flask-app:v1 ./app
-```
-
-### 2. Authenticate with Amazon ECR
-
-```bash
-aws ecr get-login-password \
-  --region eu-west-2 \
-  --profile ecs-project | docker login \
-  --username AWS \
-  --password-stdin YOUR_ECR_REPOSITORY_URL
-```
-
-Replace `YOUR_ECR_REPOSITORY_URL` with your ECR repository URL.
-
-### 3. Tag and push the image
-
-```bash
-docker tag ecs-flask-app:v1 YOUR_ECR_REPOSITORY_URL:latest
-
-docker push YOUR_ECR_REPOSITORY_URL:latest
-```
-
-### 4. Deploy infrastructure using Terraform
-
-```bash
-cd infra/terraform
-
-terraform init
-terraform validate
-terraform plan
-terraform apply
-```
-
-Review the plan before applying infrastructure changes.
-
-## AWS Infrastructure
-
-Terraform provisions the following:
+The infrastructure includes:
 
 - VPC with two public subnets across separate availability zones.
 - Internet Gateway and public routing.
 - Amazon ECR repository.
 - ECS cluster and Fargate task definition.
-- ECS service running the Flask container.
+- ECS service running the Flask application.
 - Application Load Balancer and target group.
 - Security groups controlling traffic between the ALB and ECS tasks.
 - CloudWatch log group for container logs.
 - IAM execution role for ECS tasks.
+- GitHub Actions IAM role and OIDC identity provider.
 
-## Security
+### Terraform Remote State
 
-- ECS tasks only accept application traffic from the ALB security group.
-- The ALB accepts public HTTP traffic on port 80.
-- ECS task execution uses an IAM role.
-- Terraform state and environment secrets are excluded from Git.
+Terraform state is stored remotely in Amazon S3 rather than relying solely on a local state file.
 
-**Note:** This project currently uses HTTP. HTTPS and a custom domain are potential future improvements.
+**S3 bucket:**
+`ecs-project-terraform-state-906969953750`
 
-## Future Improvements
+**State key:**
+`ecs-project/terraform.tfstate`
 
-- Configure HTTPS using AWS Certificate Manager.
-- Connect a custom domain using Cloudflare or Route 53.
-- Implement a CI/CD pipeline using GitHub Actions.
-- Add automated Docker image builds and deployments.
-- Move Terraform state to an encrypted remote S3 backend.
+**AWS region:**
+`eu-west-2`
 
-## Cost Considerations
+Remote state configuration includes:
 
-AWS resources such as Application Load Balancers and running Fargate tasks incur ongoing charges.
+- S3 server-side encryption using AES256.
+- S3 bucket versioning enabled.
+- All four S3 public access block settings enabled.
+- Native Terraform S3 state locking using `use_lockfile = true`.
 
-Remember to destroy infrastructure when it is no longer required.
+This provides centralised state storage, version recovery and state locking.
 
-## Author
+### Terraform Commands
 
-Built as a hands-on DevOps project to practise Docker, Terraform and AWS container deployment.
+Navigate to the Terraform directory:
+
+```bash
+cd infra/terraform
+```
+
+Initialise Terraform:
+
+```bash
+terraform init
+```
+
+Validate the configuration:
+
+```bash
+terraform validate
+```
+
+Format Terraform files:
+
+```bash
+terraform fmt
+```
+
+Review infrastructure changes:
+
+```bash
+terraform plan
+```
+
+Apply approved infrastructure changes:
+
+```bash
+terraform apply
+```
+
+Always review the Terraform plan before applying changes.
+
+**Important:** GitHub Actions manages application deployments and ECS task definition revisions. Terraform manages the underlying infrastructure and ignores task definition changes made by the deployment pipeline.
+
+## CI/CD with GitHub Actions
+
+The project uses GitHub Actions to automate application testing, Docker image creation and ECS deployment.
+
+The workflow is triggered by pushes to the `main` branch.
+
+### Pipeline Stages
+
+1. Checkout the GitHub repository.
+2. Set up Python 3.13.
+3. Install application and test dependencies.
+4. Run automated tests using Pytest.
+5. Authenticate with AWS using GitHub OIDC.
+6. Authenticate with Amazon ECR.
+7. Build the Docker image for `linux/amd64`.
+8. Push the image to Amazon ECR using the Git commit SHA as its image tag.
+9. Register a new ECS task definition revision.
+10. Update the ECS service and wait for deployment stability.
+
+### AWS Authentication
