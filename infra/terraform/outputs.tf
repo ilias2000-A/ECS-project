@@ -43,3 +43,8 @@ output "alb_security_group_id" {
   description = "Security group ID of the ALB"
   value       = module.alb.alb_security_group_id
 }
+
+output "github_actions_role_arn" {
+  description = "IAM role ARN used by GitHub Actions"
+  value       = module.github_oidc.github_actions_role_arn
+}
