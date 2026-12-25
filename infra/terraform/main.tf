@@ -1,3 +1,4 @@
+
 module "vpc" {
   source = "./modules/vpc"
 
@@ -29,9 +30,8 @@ module "alb" {
   project_name      = var.project_name
   vpc_id            = module.vpc.vpc_id
   public_subnet_ids = module.vpc.public_subnet_ids
+  certificate_arn   = module.domain.certificate_arn
 }
-
-
 module "github_oidc" {
   source = "./modules/github-oidc"
 
@@ -43,4 +43,31 @@ module "github_oidc" {
   ecs_cluster_name       = module.ecs.ecs_cluster_name
   ecs_service_name       = "${var.project_name}-service"
   task_definition_family = "${var.project_name}-task"
+}
+
+module "domain" {
+  source = "./modules/domain"
+
+  domain_name        = "iliasali.co.uk"
+  cloudflare_zone_id = var.cloudflare_zone_id
+}
+
+# DNS record for the root domain
+resource "cloudflare_dns_record" "apex" {
+  zone_id = var.cloudflare_zone_id
+  name    = "iliasali.co.uk"
+  content = module.alb.alb_dns_name
+  type    = "CNAME"
+  ttl     = 1
+  proxied = false
+}
+
+# DNS record for the www subdomain
+resource "cloudflare_dns_record" "www" {
+  zone_id = var.cloudflare_zone_id
+  name    = "www.iliasali.co.uk"
+  content = module.alb.alb_dns_name
+  type    = "CNAME"
+  ttl     = 1
+  proxied = false
 }
