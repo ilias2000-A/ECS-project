@@ -73,11 +73,18 @@ The bootstrap configuration uses a separate state key so the Terraform execution
 
 ## Screenshots
 
-### Live application
+### Application Demo
 
 [Open the HTTPS application](https://iliasali.co.uk)
 
 ![Live Flask application](docs/screenshots/live-website.png)
+
+> **Deployment status: Offline (intentionally decommissioned).**
+>
+> The application was successfully deployed with HTTPS
+> before the AWS infrastructure was destroyed to minimise
+> ongoing cloud costs. Screenshots below demonstrate
+> the previously running application.
 
 ### Health check
 
@@ -370,3 +377,31 @@ curl http://localhost:5000/health
 ## Project Repository
 
 [GitHub: ilias2000-A/ECS-project](https://github.com/ilias2000-A/ECS-project)
+
+## Terraform Destroy and Infrastructure Cleanup
+
+The project demonstrates the complete infrastructure lifecycle, from automated provisioning and application deployment to controlled infrastructure destruction.
+
+The Terraform Destroy workflow was successfully executed on 26 December 2026.
+
+![Successful Terraform Destroy](docs/screenshots/terraform-destroy-success.png)
+
+### Destruction Verification
+
+- Amazon ECS cluster and services removed.
+- Amazon ECR repository and container images removed.
+- Application Load Balancer removed.
+- Project VPC and subnets removed.
+- ACM certificate removed.
+- CloudWatch log group removed.
+- Main Terraform state verified as empty.
+
+### Retained Infrastructure
+
+The encrypted S3 remote state backend and separate Terraform bootstrap configuration were retained to support future redeployment.
+
+### Troubleshooting and Lessons Learned
+
+The initial destruction workflow failed because the ECR repository contained Docker images. This was resolved by removing the remaining images and enabling `force_delete = true` in the Terraform ECR module for future destruction operations.
+
+The application deployment workflow was also updated to prevent documentation-only changes from triggering unnecessary AWS deployments.
