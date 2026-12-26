@@ -1,15 +1,19 @@
-# ECS-project
-
 # AWS ECS Fargate Flask DevOps Project
 
 A hands-on DevOps project demonstrating how to containerise, deploy and continuously deliver a Python Flask application to AWS ECS Fargate using Docker, Terraform and GitHub Actions.
 
 The project includes modular Terraform infrastructure, an encrypted S3 remote state backend, automated application tests and CI/CD pipelines using GitHub Actions with AWS OIDC authentication.
 
-## Live Application
+## Application Demo
 
-- **Application:** [https://iliasali.co.uk](https://iliasali.co.uk)
-- **Health endpoint:** [https://iliasali.co.uk/health](https://iliasali.co.uk/health)
+> **Status: Offline — intentionally decommissioned.**
+>
+> The application was successfully deployed using HTTPS.
+> The AWS infrastructure has since been destroyed to
+> minimise ongoing cloud costs.
+
+- **Original application URL:** https://iliasali.co.uk
+- **Original health endpoint:** https://iliasali.co.uk/health
 - **Alternate hostname:** [https://www.iliasali.co.uk](https://www.iliasali.co.uk)
 
 The application is served over HTTPS through an AWS Application Load Balancer. HTTP requests are redirected to HTTPS.
@@ -78,13 +82,6 @@ The bootstrap configuration uses a separate state key so the Terraform execution
 [Open the HTTPS application](https://iliasali.co.uk)
 
 ![Live Flask application](docs/screenshots/live-website.png)
-
-> **Deployment status: Offline (intentionally decommissioned).**
->
-> The application was successfully deployed with HTTPS
-> before the AWS infrastructure was destroyed to minimise
-> ongoing cloud costs. Screenshots below demonstrate
-> the previously running application.
 
 ### Health check
 
